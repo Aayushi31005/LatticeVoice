@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: latticevoice
+    runtime: docker
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: SAMPLE_REPLAY
+        value: "true"

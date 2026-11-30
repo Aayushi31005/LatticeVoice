@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080c16">
+  <title>LatticeVoice — Code by voice</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./editor.css">
+  <link rel="stylesheet" href="./candidates.css">
+</head>
+<body>
+  <div class="grid-glow"></div>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">L<span>•</span></div><span class="brand-name">Lattice<span>Voice</span></span><span class="build-tag">LAB / 01</span></div>
+    <div class="project-title"><i class="live-dot"></i><span id="project-name">No project loaded</span><span class="branch">⌥ demo</span></div>
+    <div class="top-actions"><div class="status-pill" id="stt-status"><span class="status-light"></span> STT · Key not set</div><div class="status-pill" id="ai-status"><span class="status-light"></span> AI · Key not set</div><a class="icon-button" id="download" href="#" title="Download project" aria-label="Download project">↓</a></div>
+  </header>
+  <main class="workspace">
+    <aside class="panel sidebar">
+      <div class="panel-head"><div><span class="eyebrow">WORKSPACE</span><h2>Project files</h2></div><button id="new-file" class="square-btn" title="New file">＋</button></div>
+      <div class="side-tools"><button id="open-folder" class="quiet-btn">⌁ <span>Open folder</span></button><button id="load-sample" class="quiet-btn primary-quiet">✦ <span>Load sample</span></button></div>
+      <div class="tree-label"><span>EXPLORER</span><span id="file-count">—</span></div>
+      <div id="file-tree" class="file-tree"><div class="empty-tree">Load a project to map<br>its files and dependencies.</div></div>
+      <div class="sidebar-foot"><div class="legend"><i></i> Indexed</div><div class="legend amber"><i></i> In plan</div></div>
+    </aside>
+
+    <section class="panel editor-panel">
+      <div class="editor-toolbar"><div class="tabs" id="tabs"><div class="tab active"><span class="file-glyph js">JS</span><span id="active-tab-name">welcome</span></div></div><div class="editor-actions"><span class="editor-mode" id="editor-mode">READY</span><button id="submit-project" class="submit-btn">Submit project <span>↗</span></button></div></div>
+      <div id="editor-view" class="editor-view"><div class="welcome"><div class="welcome-orb"><span>V</span><b></b></div><p class="eyebrow">VOICE FIRST · PROJECT AWARE</p><h1>Your code,<br><em>in conversation.</em></h1><p class="welcome-copy">Load the sample workspace to map files, preview a cross-file fix, and walk through Apply and Undo.</p><button class="cta" id="welcome-load">Load sample project <span>→</span></button><div class="welcome-meta"><span>01 / LOAD</span><span>02 / PLAN</span><span>03 / APPLY</span><span>04 / UNDO</span></div></div></div>
+      <div id="diff-view" class="diff-view hidden"></div>
+      <div class="editor-foot"><div class="breadcrumbs" id="breadcrumbs">No file selected</div><div class="editor-stats"><span>UTF-8</span><span>Spaces: 2</span><span id="language-tag">—</span></div></div>
+    </section>
+
+    <aside class="panel assistant-panel">
+      <div class="assistant-head"><div><span class="eyebrow">VOICE ASSISTANT</span><h2>Talk to your project</h2></div><button class="more-btn" aria-label="More">···</button></div>
+      <div class="assistant-scroll">
+        <div id="assistant-message" class="assistant-message"><div class="assistant-avatar">L</div><div><div class="message-meta">LATTICEVOICE <span>NOW</span></div><p>Load a project and I’ll map its files before making a plan.</p></div></div>
+        <div class="voice-stage" id="voice-stage"><div class="wave-wrap"><canvas id="waveform" width="360" height="54"></canvas></div><div class="voice-caption" id="transcript">Your voice workspace is ready.</div><div class="voice-hint" id="voice-hint">Wispr Flow inserts the transcript into the focused command field.</div></div>
+        <button id="wispr-dictate" class="wispr-dictate">Dictate with Wispr Flow <span>Use your Flow shortcut</span></button>
+        <div class="mic-row"><button id="mic" class="mic-orb" aria-label="Start browser microphone fallback"><span class="mic-icon">⌁</span><span class="mic-ring"></span></button><div class="mic-label"><strong id="mic-label">Browser mic fallback</strong><span id="mic-sub">Click to use browser captions</span></div><kbd>SPACE</kbd></div>
+        <div id="stage-tracker" class="stage-tracker"><div class="stage active"><i>01</i><span>Reading</span></div><div class="stage-line"></div><div class="stage"><i>02</i><span>Auditing</span></div><div class="stage-line"></div><div class="stage"><i>03</i><span>Planning</span></div><div class="stage-line"></div><div class="stage"><i>04</i><span>Validating</span></div></div>
+        <div id="plan-card" class="plan-card hidden"></div>
+        <section class="quick-prompts" id="quick-prompts"><div class="section-label">TRY A SAMPLE COMMAND</div><button data-command="Payment.js ka crash debug karo"><span>01</span><b>Payment crash</b><i>↗</i></button><button data-command="Add user validation to signup.js"><span>02</span><b>Signup validation</b><i>↗</i></button><button data-command="Remove the redundant helper in utils.py"><span>03</span><b>Remove duplicate helper</b><i>↗</i></button></section>
+        <div id="history" class="history"><div class="section-label">RECENT ACTIVITY</div><div id="history-items" class="history-empty">Your session actions will appear here.</div></div>
+      </div>
+      <div class="assistant-foot"><span class="safe-lock">◇</span><span>Nothing changes until you approve a plan.</span><button id="typed-toggle" title="Open a command field for Wispr Flow (⌘K)">⌘K</button></div>
+    </aside>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+  <input id="folder-input" type="file" webkitdirectory multiple hidden>
+  <dialog id="command-dialog"><form method="dialog"><div class="dialog-title"><span class="eyebrow">WISPR FLOW INPUT</span><button class="close-dialog" value="cancel">×</button></div><h2>Dictate a command</h2><p>Keep this field focused, start Wispr Flow with your desktop shortcut, speak, then stop. Wispr inserts its finished transcript here. Review it and press Preview.</p><div class="command-input"><input id="command-input" placeholder="Wispr Flow will type your request here…" autocomplete="off"><button id="command-send" type="button">Preview <span>→</span></button></div><div class="dialog-note">Enter submits · Esc closes · Wispr Flow must be installed and signed in on this device</div></form></dialog>
+  <script src="./app.js"></script>
+</body>
+</html>

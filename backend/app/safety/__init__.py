@@ -1,0 +1,1 @@
+"""Pre-apply safety checks."""
