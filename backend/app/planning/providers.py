@@ -9,7 +9,9 @@ import urllib.request
 
 
 class ProviderError(RuntimeError):
-    pass
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 PLAN_SCHEMA = {
@@ -54,7 +56,7 @@ def _request(url: str, headers: dict[str, str], payload: dict, timeout: int = 45
             return json.loads(response.read())
     except urllib.error.HTTPError as exc:
         detail = exc.read(4096).decode("utf-8", "replace")
-        raise ProviderError(f"Provider returned HTTP {exc.code}: {detail[:700]}") from exc
+        raise ProviderError(f"Provider returned HTTP {exc.code}: {detail[:700]}", status_code=exc.code) from exc
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise ProviderError(f"Provider request failed: {exc}") from exc
 

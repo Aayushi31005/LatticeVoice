@@ -292,9 +292,20 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     provider = active_provider()
                     try:
-                        pending, _ = request_plan(provider, command, state["files"], state["index"],
-                                                  str(active_file) if active_file else None,
-                                                  str(body.get("selection", "")), body.get("cursor_line"))
+                        try:
+                            pending, _ = request_plan(provider, command, state["files"], state["index"],
+                                                      str(active_file) if active_file else None,
+                                                      str(body.get("selection", "")), body.get("cursor_line"))
+                        except ProviderError as exc:
+                            # Gemini can return 429 or 5xx during temporary capacity
+                            # issues. Use the configured Groq backup for those cases.
+                            backup = fallback_provider()
+                            if not backup or exc.status_code not in {429, 500, 502, 503, 504}:
+                                raise
+                            provider = backup
+                            pending, _ = request_plan(provider, command, state["files"], state["index"],
+                                                      str(active_file) if active_file else None,
+                                                      str(body.get("selection", "")), body.get("cursor_line"))
                         if pending.get("changes"):
                             errors, checks = validate_plan(state["files"], pending["changes"])
                             if errors:
