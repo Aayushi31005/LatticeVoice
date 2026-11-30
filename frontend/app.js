@@ -21,6 +21,13 @@ function toast(message, error = false) {
 }
 function setMessage(message) { $("#assistant-message p").textContent = message; }
 function setBusy(value) { state.busy = value; document.body.classList.toggle("busy", value); }
+function explainError(error) {
+  const message = String(error?.message || error || "Something went wrong.");
+  if (/HTTP 503|high demand|overloaded|UNAVAILABLE/i.test(message)) return "The AI service is temporarily busy. Your request is kept in the command field; try Preview again in a moment.";
+  if (/HTTP 429|Too many provider requests|rate.?limit/i.test(message)) return "The service is receiving too many requests. Your request is kept in the command field; wait a minute and retry.";
+  if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return "The connection was interrupted. Your request is kept in the command field; check your connection and retry.";
+  return message;
+}
 function addHistory(message, stateText = "DONE") {
   const history = $("#history-items"); if (history.classList.contains("history-empty")) { history.className = ""; history.innerHTML = ""; }
   const item = document.createElement("div"); item.className = "history-item"; item.textContent = message;
@@ -131,7 +138,7 @@ async function makePlan(command) {
       setMessage("Review the affected files and diff. Nothing is written until you click Apply.");
       $("#editor-mode").textContent = "AWAITING APPLY"; addHistory(command, "PLAN"); toast("Plan ready — no files changed");
     } else { setMessage(result.plan.clarification); $("#editor-mode").textContent = "NEEDS TARGET"; toast("Clarification needed"); }
-  } catch (error) { setMessage(error.message); toast(error.message, true); $("#editor-mode").textContent = "ERROR"; }
+  } catch (error) { const message = explainError(error); setMessage(message); toast(message, true); $("#editor-mode").textContent = "ERROR"; }
   finally { setBusy(false); }
 }
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -159,8 +166,20 @@ async function undoPlan() {
   try { const result = await post(`/projects/${state.id}/undo`); state.files = result.files; state.index = result.index; state.undo = false; renderTree(); openFile(state.active && state.files[state.active] ? state.active : Object.keys(state.files)[0]); $("#plan-card").classList.add("hidden"); setMessage("Undo complete. The project has been restored to its previous state."); $("#editor-mode").textContent = "RESTORED"; addHistory("Undid the last update", "UNDO"); toast("Previous project state restored"); }
   catch (error) { toast(error.message, true); }
 }
-function openCommandDialog() { if (!$("#command-dialog").open) $("#command-dialog").showModal(); setTimeout(() => $("#command-input").focus(), 40); }
-async function sendTyped() { const field = $("#command-input"); const command = field.value.trim(); if (!command) return; field.value = ""; $("#command-dialog").close(); await makePlan(command); }
+function openCommandDialog(value = null, note = "Enter submits · Esc closes · Wispr Flow must be installed and signed in on this device") {
+  const field = $("#command-input");
+  if (value !== null) field.value = value;
+  $(".dialog-note").textContent = note;
+  if (!$("#command-dialog").open) $("#command-dialog").showModal();
+  setTimeout(() => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }, 40);
+}
+async function sendTyped() {
+  const field = $("#command-input"); const command = field.value.trim(); if (!command || state.busy) return;
+  $("#command-dialog").close(); await makePlan(command);
+  if ($("#editor-mode").textContent === "ERROR") {
+    openCommandDialog(command, "Your request is kept here. Edit it or choose Preview to retry.");
+  } else field.value = "";
+}
 async function uploadFolder(files) {
   const entries = [...files].filter(f => !f.webkitRelativePath.split("/").some(part => [".git", "node_modules", ".venv", "venv", "dist", "build"].includes(part)));
   if (!entries.length) return toast("No project files found", true);
@@ -200,6 +219,7 @@ function drawIdleWave() {
   }; drawIdleWave.id = requestAnimationFrame(draw);
 }
 function drawLiveWave() {
+  if (!state.analyser) return;
   const canvas = $("#waveform"), ctx = canvas.getContext("2d"), data = new Uint8Array(state.analyser.frequencyBinCount);
   const draw = () => { if (!state.analyser) return; state.analyser.getByteTimeDomainData(data); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.beginPath(); let sum = 0;
     for (let x = 0; x < canvas.width; x++) { const i = Math.floor(x * data.length / canvas.width), value = (data[i] - 128) / 128; sum += value * value; const y = canvas.height / 2 + value * canvas.height * .82; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
@@ -211,49 +231,79 @@ async function startVoice() {
   if (!navigator.mediaDevices?.getUserMedia) { $("#voice-hint").textContent = "Microphone access needs localhost or HTTPS."; return; }
   try {
     state.stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true } });
-    state.audio = new AudioContext(); const source = state.audio.createMediaStreamSource(state.stream); state.analyser = state.audio.createAnalyser(); state.analyser.fftSize = 512; source.connect(state.analyser);
-    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported("audio/webm")) throw new Error("This browser cannot record audio/webm.");
-    state.chunks = []; state.recorder = new MediaRecorder(state.stream, { mimeType: "audio/webm" }); state.recorder.ondataavailable = e => { if (e.data.size) state.chunks.push(e.data); };
-    state.recorder.start(); state.started = Date.now(); state.rmsMax = 0; state.transcript = ""; state.speechEnd = false;
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextType) { state.audio = new AudioContextType(); await state.audio.resume(); const source = state.audio.createMediaStreamSource(state.stream); state.analyser = state.audio.createAnalyser(); state.analyser.fftSize = 512; source.connect(state.analyser); }
+    if (!window.MediaRecorder) throw new Error("Audio recording is not supported in this browser. Use Wispr Flow or the command field.");
+    const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error("This browser cannot record a supported audio format. Use Wispr Flow or the command field.");
+    state.recordingMime = mimeType.split(";")[0]; state.chunks = []; state.recorder = new MediaRecorder(state.stream, { mimeType });
+    state.recorder.ondataavailable = e => { if (e.data.size) state.chunks.push(e.data); };
+    state.recorder.onerror = () => { setTranscript("Recording stopped unexpectedly. Please try again or use the command field."); };
+    state.recorder.start(250); state.started = Date.now(); state.rmsMax = 0; state.transcript = ""; state.recognitionError = "";
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (Speech) { state.recognition = new Speech(); state.recognition.lang = "en-IN"; state.recognition.interimResults = true; state.recognition.continuous = true;
       state.recognition.onresult = e => { state.transcript = Array.from(e.results, result => result[0].transcript).join(" ").trim(); setTranscript(state.transcript || "Listening…"); };
-      state.recognition.onerror = () => {}; state.recognition.start();
+      state.recognition.onerror = e => { state.recognitionError = e.error || "speech recognition unavailable"; $("#voice-hint").textContent = "Live captions paused; the recording is still being transcribed when you finish."; };
       $("#voice-hint").textContent = "Live captions · speak naturally in English or Hinglish";
-    } else { $("#voice-hint").textContent = "Live captions need Google Chrome. Recording is active."; }
-    $("#mic").classList.add("listening"); $("#mic-label").textContent = "Listening… click to finish"; $("#mic-sub").textContent = "Speak your change, then click the mic"; $("#voice-stage").classList.add("listening"); $("#editor-mode").textContent = "LISTENING"; drawLiveWave();
-  } catch (error) { stopTracks(); toast(error.message || "Microphone permission is unavailable", true); }
+      try { state.recognition.start(); } catch (error) { state.recognitionError = error.message; state.recognition = null; $("#voice-hint").textContent = state.sttReady ? "Whisper will transcribe the recording when you finish." : "Live captions are unavailable. Use Wispr Flow or the command field."; }
+    } else { $("#voice-hint").textContent = state.sttReady ? "Speak, then click to finish. Whisper will transcribe the recording." : "Live captions need Chrome. Use Wispr Flow or the command field."; }
+    $("#mic").classList.add("listening"); $("#mic").setAttribute("aria-pressed", "true"); $("#mic-label").textContent = "Listening… click to finish"; $("#mic-sub").textContent = "Your recording stays open for review before planning"; $("#voice-stage").classList.add("listening"); $("#editor-mode").textContent = "LISTENING"; setTranscript("Listening…"); drawLiveWave();
+  } catch (error) { stopTracks(); if (state.audio) { state.audio.close(); state.audio = null; } toast(error.message || "Microphone permission is unavailable", true); setMessage(error.message || "Microphone permission is unavailable."); }
 }
 async function stopVoice() {
   if (!state.recorder) return;
-  const recorder = state.recorder; state.recorder = null; try { if (state.recognition) state.recognition.stop(); } catch {}
-  await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
+  const recorder = state.recorder; state.recorder = null;
+  const recognition = state.recognition;
+  const captionsFinished = recognition ? new Promise(resolve => {
+    const previousEnd = recognition.onend; let settled = false;
+    const finish = () => { if (settled) return; settled = true; resolve(); };
+    recognition.onend = event => { previousEnd?.(event); finish(); };
+    setTimeout(finish, 900); try { recognition.stop(); } catch { finish(); }
+  }) : Promise.resolve();
+  await new Promise(resolve => { recorder.addEventListener("stop", resolve, { once: true }); try { recorder.stop(); } catch { resolve(); } });
+  await captionsFinished;
   state.stream?.getTracks().forEach(track => track.stop()); state.stream = null; state.analyser = null; cancelAnimationFrame(state.frame); state.audio?.close(); state.audio = null;
-  $("#mic").classList.remove("listening"); $("#mic-label").textContent = "Start speaking"; $("#mic-sub").textContent = state.sttReady ? "Whisper transcription · provider key configured" : "Push to talk · browser captions"; $("#voice-stage").classList.remove("listening");
-  let command = state.transcript.trim(); const enoughVoice = state.rmsMax > .012 && Date.now() - state.started > 650;
-  if (!enoughVoice) { setTranscript(unclearLine); setMessage(unclearLine); $("#editor-mode").textContent = "REPEAT REQUESTED"; }
-  else if (state.sttReady && state.id) {
-    setBusy(true);
+  $("#mic").classList.remove("listening"); $("#mic").setAttribute("aria-pressed", "false"); $("#mic-label").textContent = "Start speaking"; $("#mic-sub").textContent = state.sttReady ? "Whisper transcription · review before Preview" : "Browser captions · review before Preview"; $("#voice-stage").classList.remove("listening");
+  let command = state.transcript.trim(); const recordingDuration = Date.now() - state.started;
+  const audio = new Blob(state.chunks, { type: state.recordingMime || "audio/webm" });
+  if (recordingDuration < 400 || audio.size < 700) {
+    setTranscript(unclearLine); setMessage(unclearLine); $("#editor-mode").textContent = "REPEAT REQUESTED";
+  } else if (state.sttReady && state.id) {
+    setBusy(true); setTranscript("Transcribing speech…"); $("#editor-mode").textContent = "TRANSCRIBING";
     try {
-      setTranscript("Transcribing speech…"); $("#editor-mode").textContent = "TRANSCRIBING";
-      const audio = new Blob(state.chunks, { type: "audio/webm" });
-      const response = await fetch(`${API}/projects/${state.id}/transcribe`, { method: "POST", headers: { "Content-Type": "audio/webm" }, body: audio });
+      const response = await fetch(`${API}/projects/${state.id}/transcribe`, { method: "POST", headers: { "Content-Type": state.recordingMime || "audio/webm" }, body: audio });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Transcription failed (${response.status})`);
-      setBusy(false);
-      command = String(result.transcript || "").trim();
-      if (result.unclear || !command) { setTranscript(unclearLine); setMessage(unclearLine); $("#editor-mode").textContent = "REPEAT REQUESTED"; }
-      else { setTranscript(`Whisper transcript · ${command}`); await makePlan(command); }
+      const whisperText = String(result.transcript || "").trim();
+      command = result.unclear && state.transcript.trim() ? state.transcript.trim() : whisperText || state.transcript.trim();
+      if (!command) { setTranscript(unclearLine); setMessage(unclearLine); $("#editor-mode").textContent = "REPEAT REQUESTED"; }
+      else {
+        const source = result.unclear && state.transcript.trim() ? "Live captions (Whisper was unclear)" : "Whisper transcript";
+        setTranscript(`${source} · ${command}`); setMessage("Review the captured words, correct anything that was missed, then choose Preview.");
+        $("#editor-mode").textContent = "REVIEW TRANSCRIPT"; setBusy(false);
+        openCommandDialog(command, "Check the transcript, correct it if needed, then choose Preview. Nothing is sent until you do.");
+      }
     } catch (error) {
-      setBusy(false);
-      if (state.transcript.trim()) { command = state.transcript.trim(); setTranscript(`Browser transcript · ${command} (Whisper unavailable)`); await makePlan(command); }
-      else { setMessage(error.message); setTranscript(error.message); toast(error.message, true); $("#editor-mode").textContent = "ERROR"; }
-    }
-  } else if (!command) { setTranscript(unclearLine); setMessage(unclearLine); $("#editor-mode").textContent = "REPEAT REQUESTED"; }
-  else { setTranscript(`Browser transcript · ${command}`); await makePlan(command); }
+      command = state.transcript.trim();
+      if (command) {
+        setTranscript(`Live captions · ${command}`); setMessage("Whisper was unavailable. Review the live captions and correct them before Preview.");
+        $("#editor-mode").textContent = "REVIEW TRANSCRIPT"; setBusy(false);
+        openCommandDialog(command, "Whisper was unavailable. Review or correct these live captions before Preview.");
+      } else {
+        const message = explainError(error); setMessage(message); setTranscript(message); toast(message, true); $("#editor-mode").textContent = "ERROR";
+      }
+    } finally { setBusy(false); }
+  } else if (command) {
+    setTranscript(`Browser transcript · ${command}`); setMessage("Review the captured words, correct anything that was missed, then choose Preview.");
+    $("#editor-mode").textContent = "REVIEW TRANSCRIPT";
+    openCommandDialog(command, "Check the live captions, correct them if needed, then choose Preview.");
+  } else {
+    const guidance = state.recognitionError ? "Live captions stopped. Try speaking again, or use Wispr Flow or the command field." : unclearLine;
+    setTranscript(guidance); setMessage(guidance); $("#editor-mode").textContent = "REPEAT REQUESTED";
+  }
   state.recognition = null;
 }
-function stopTracks() { state.stream?.getTracks().forEach(track => track.stop()); state.stream = null; state.analyser = null; state.recorder = null; $("#mic").classList.remove("listening"); }
+function stopTracks() { try { state.recognition?.abort(); } catch {} state.recognition = null; state.stream?.getTracks().forEach(track => track.stop()); state.stream = null; state.analyser = null; state.recorder = null; state.audio?.close(); state.audio = null; cancelAnimationFrame(state.frame); $("#mic").classList.remove("listening"); $("#mic").setAttribute("aria-pressed", "false"); $("#voice-stage").classList.remove("listening"); }
 function bind() {
   $("#load-sample").addEventListener("click", loadSample); $("#welcome-load").addEventListener("click", loadSample);
   $("#wispr-dictate").addEventListener("click", openCommandDialog);

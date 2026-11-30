@@ -22,7 +22,8 @@ def transcribe(audio: bytes, mime_type: str, files: dict[str, str]) -> dict:
     if not audio or len(audio) > 10 * 1024 * 1024:
         raise ProviderError("Audio must be non-empty and under 10 MB.")
     boundary = "----LatticeVoice" + os.urandom(12).hex()
-    filename = "voice.webm" if "webm" in mime_type else "voice.audio"
+    extension = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/mpeg": "mp3"}.get(mime_type, "webm")
+    filename = f"voice.{extension}"
     fields = [("model", os.getenv("STT_MODEL", "whisper-large-v3")),
               ("response_format", "verbose_json"), ("temperature", "0"),
               ("prompt", vocabulary_prompt(files))]

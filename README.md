@@ -48,7 +48,7 @@ Use **Open folder** to load a project folder as text files, **New file** to add 
 
 LatticeVoice is a hosted website, while Wispr Flow Pro is a desktop dictation app. The supported workflow is to focus LatticeVoice's command field and dictate into it with Wispr Flow; Wispr inserts its finished transcript into the field, then you review it and click **Preview**. On Mac the default Wispr shortcut is usually **Fn** (it can be changed in Wispr settings). On Windows, check the shortcut shown in Wispr settings. Every person using a hosted LatticeVoice page needs Wispr installed and signed in on their own device.
 
-Wispr's public docs describe dictation into the active text field. They do not document a public audio-transcription SDK for a website to call, so LatticeVoice does not send mic audio to Wispr or claim the Pro desktop subscription is an API key. The round mic remains an optional browser-capture fallback; Groq Whisper remains an optional server-side STT integration if `GROQ_API_KEY` is configured.
+Wispr's public docs describe dictation into the active text field. They do not document a public audio-transcription SDK for a website to call, so LatticeVoice does not send mic audio to Wispr or claim the Pro desktop subscription is an API key. The round mic records locally in a browser-supported audio format, uses Groq Whisper when `GROQ_API_KEY` is configured, and keeps browser live captions as a fallback. Captured speech opens an editable review field; it is not sent for planning until you choose **Preview**.
 
 ## Working prototype features
 
@@ -57,7 +57,7 @@ Wispr's public docs describe dictation into the active text field. They do not d
 - Provider-backed project planning through Gemini or Groq using structured JSON output, with the scripted sample-plan catalog available when no planning key is configured and `SAMPLE_REPLAY=true`.
 - A safety validation step before Apply that checks paths, duplicate targets, file size, Python syntax, and newly introduced local imports.
 - Apply confirmation, stale-content checks, all-or-nothing in-memory updates, dependency re-indexing, cancel, and one-level undo.
-- Wispr Flow Pro dictation through the focused command field, plus an optional browser microphone fallback with browser captions or Groq Whisper transcription when configured.
+- Wispr Flow Pro dictation through the focused command field, plus browser microphone capture with live captions, Groq Whisper transcription when configured, and an editable transcript review before planning.
 - Key status reporting, download zip, request and file size limits, and relative-path validation.
 
 Provider features require valid API keys and network access from the host. Planning sends the project text and user request to Gemini or Groq. With the Wispr Flow field workflow, Wispr types the transcript into the page and LatticeVoice sends that text with the project only after you submit it for planning. Optional browser mic transcription can send audio to Groq. The scripted sample mode uses no external AI service. Without keys, the sample replay is the no-provider planning path.

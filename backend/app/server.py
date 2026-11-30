@@ -368,6 +368,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(content.encode()) > 200_000: self.send_json({"error": "File exceeds 200 KB."}, 413); return
                 state["files"][name] = content; state["index"] = None; self.send_json({"path": name}); return
             self.send_json({"error": "Route not found"}, 404)
+        except ProviderError as e: self.send_json({"error": str(e)}, 502)
         except (ValueError, KeyError, json.JSONDecodeError) as e: self.send_json({"error": str(e)}, 400)
 
     def do_PUT(self):
