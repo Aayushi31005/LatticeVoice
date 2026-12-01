@@ -197,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/health":
             replay = os.getenv("SAMPLE_REPLAY", "true").lower() == "true"
             self.send_json({"ok": True, "stt": "ready" if os.getenv("GROQ_API_KEY", "").strip() else "browser_only",
-                            "llm": "ready" if active_provider() else "sample_replay_only" if replay else "key_not_set",
+                            "llm": "configured" if active_provider() else "sample_replay_only" if replay else "key_not_set",
                             "sample_replay": replay}); return
         parts = url.path.strip("/").split("/")
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "files":
@@ -300,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
                             # Gemini can return 429 or 5xx during temporary capacity
                             # issues. Use the configured Groq backup for those cases.
                             backup = fallback_provider()
-                            if not backup or exc.status_code not in {429, 500, 502, 503, 504}:
+                            if not backup or exc.status_code not in {401, 403, 429, 500, 502, 503, 504}:
                                 raise
                             provider = backup
                             pending, _ = request_plan(provider, command, state["files"], state["index"],

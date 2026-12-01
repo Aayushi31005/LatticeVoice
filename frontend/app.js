@@ -25,6 +25,7 @@ function explainError(error) {
   const message = String(error?.message || error || "Something went wrong.");
   if (/HTTP 503|high demand|overloaded|UNAVAILABLE/i.test(message)) return "The AI service is temporarily busy. Your request is kept in the command field; try Preview again in a moment.";
   if (/HTTP 429|Too many provider requests|rate.?limit/i.test(message)) return "The service is receiving too many requests. Your request is kept in the command field; wait a minute and retry.";
+  if (/HTTP 401|HTTP 403|API key not valid|UNAUTHENTICATED|ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(message)) return "The configured AI provider rejected its key. A backup is used when configured; otherwise update the provider key in Render’s environment settings and retry.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return "The connection was interrupted. Your request is kept in the command field; check your connection and retry.";
   return message;
 }
@@ -216,9 +217,9 @@ async function health() {
   try { const status = await request("/health");
     state.sttReady = status.stt === "ready"; state.sampleReplay = Boolean(status.sample_replay);
     $("#stt-status").classList.toggle("ready", state.sttReady); $("#stt-status").innerHTML = `<span class="status-light"></span> STT · ${state.sttReady ? "Whisper ready" : "Browser captions"}`;
-    const aiReady = status.llm === "ready";
-    $("#ai-status").classList.toggle("ready", aiReady);
-    $("#ai-status").innerHTML = `<span class="status-light"></span> AI · ${aiReady ? "Provider ready" : status.llm === "sample_replay_only" ? "Sample replay" : "Key not set"}`;
+    const aiConfigured = status.llm === "configured" || status.llm === "ready";
+    $("#ai-status").classList.toggle("ready", aiConfigured);
+    $("#ai-status").innerHTML = `<span class="status-light"></span> AI · ${aiConfigured ? "Key configured" : status.llm === "sample_replay_only" ? "Sample replay" : "Key not set"}`;
   } catch { setMessage("API unavailable. Start LatticeVoice with start.command, then open http://localhost:8000."); }
 }
 function drawIdleWave() {
