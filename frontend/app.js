@@ -28,6 +28,16 @@ function explainError(error) {
   if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return "The connection was interrupted. Your request is kept in the command field; check your connection and retry.";
   return message;
 }
+function isAffirmativeApproval(phrase) {
+  const saysNo = /\b(?:no|not|dont|never|cancel|stop|wait|hold on|wrong)\b/.test(phrase);
+  return !saysNo && (
+    /^(?:yes|yeah|yep|sure|okay|ok|confirm(?:ed)?|approve(?:d)?|go ahead|proceed|haan|han|theek hai|kar do)\b/.test(phrase) ||
+    /\b(?:do it|execute (?:it|this|that|the command|the changes)|run (?:it|this|that)|apply (?:it|this|that|the changes))\b/.test(phrase) ||
+    /\b(?:i want|please)\b.{0,45}\b(?:execute|executed|apply|applied|run)\b/.test(phrase) ||
+    /\b(?:this|that) is (?:the command|correct|right)\b.{0,45}\b(?:execute|apply|run)\b/.test(phrase) ||
+    /^(?:हाँ|हां|जी|ठीक है|कर दो)/u.test(phrase)
+  );
+}
 function addHistory(message, stateText = "DONE") {
   const history = $("#history-items"); if (history.classList.contains("history-empty")) { history.className = ""; history.innerHTML = ""; }
   const item = document.createElement("div"); item.className = "history-item"; item.textContent = message;
@@ -115,16 +125,16 @@ function renderPlan(plan) {
 }
 async function makePlan(command) {
   if (!state.id) { toast("Load a project first", true); return; }
-  const phrase = command.toLocaleLowerCase().replace(/[.!?,؛،]/g, "").trim().replace(/\s+/g, " ");
+  const phrase = command.toLocaleLowerCase().replace(/[.!?,؛،]/g, "").replace(/[’']/g, "").trim().replace(/\s+/g, " ");
   const cancelPhrases = ["cancel", "cancel karo", "mat karo", "apply mat karo", "nahi", "rehne do", "रहने दो", "कैंसल"];
   const applyPhrases = ["apply", "apply it", "apply karo", "haan kar do", "haan kardo", "हाँ कर दो", "हाँ करदो", "अप्लाई"];
   if (["undo", "undo it", "undo karo", "वापस करो"].includes(phrase) && state.undo) return undoPlan();
   if (["read my project", "read project", "मेरे प्रोजेक्ट को पढ़ो"].includes(phrase)) return indexProject();
   if (state.plan?.changes?.length) {
     if (cancelPhrases.includes(phrase)) return cancelPlan();
-    if (applyPhrases.includes(phrase)) return applyPlan();
-    setMessage("A plan is waiting. Say ‘Apply’ to make these changes, or ‘Cancel’ to leave the files untouched.");
-    setTranscript("Say ‘Apply’ or ‘Cancel’."); toast("Say ‘Apply’ or ‘Cancel’"); return;
+    if (applyPhrases.includes(phrase) || isAffirmativeApproval(phrase)) return applyPlan();
+    setMessage("A plan is waiting. Say “apply”, “yes/confirm”, or that you want it executed to apply these changes. Say “cancel” to leave files untouched.");
+    setTranscript("Say “apply” or confirm that you want these changes executed, or say “cancel”."); toast("Plan is waiting for your confirmation"); return;
   }
   state.lastCommand = command;
   if (!state.index) await indexProject();
