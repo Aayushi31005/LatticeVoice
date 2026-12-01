@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,14 +12,14 @@
   <style>
     /* One shared mark connects the L/V monogram, project lattice, and voice flow. */
     
-    .brand-logo{display:block;width:30px;height:30px;object-fit:cover;object-position:center 46%;border-radius:9px;flex:none}.welcome-logo{display:block;width:52px;height:52px;margin:0 0 24px;border-radius:15px;object-fit:cover;object-position:center 46%;flex:none}
+    .brand-logo{display:block;width:30px;height:30px;object-fit:cover;object-position:center 46%;border-radius:9px;flex:none}
       </style>
 </head>
 <body>
   <div class="grid-glow"></div>
   
   <header class="topbar">
-    <div class="brand"><img class="brand-logo" src="./assets/LV.png" alt="LatticeVoice"><span class="build-tag">LAB / 01</span></div>
+    <div class="brand"><img class="brand-logo" src="./assets/Lv.png" alt="LatticeVoice"><span class="build-tag">LAB / 01</span></div>
     <div class="project-title"><i class="live-dot"></i><span id="project-name">No project loaded</span><span class="branch">⌥ demo</span></div>
     <div class="top-actions"><div class="status-pill" id="stt-status"><span class="status-light"></span> STT · Key not set</div><div class="status-pill" id="ai-status"><span class="status-light"></span> AI · Key not set</div><a class="icon-button" id="download" href="#" title="Download project" aria-label="Download project">↓</a></div>
   </header>
@@ -32,7 +33,7 @@
     </aside>
     <section class="panel editor-panel">
       <div class="editor-toolbar"><div class="tabs" id="tabs"><div class="tab active"><span class="file-glyph js">JS</span><span id="active-tab-name">welcome</span></div></div><div class="editor-actions"><span class="editor-mode" id="editor-mode">READY</span><button id="submit-project" class="submit-btn">Submit project <span>↗</span></button></div></div>
-      <div id="editor-view" class="editor-view"><div class="welcome"><img class="welcome-logo" src="./assets/LV.png" alt="LatticeVoice"><p class="eyebrow">VOICE FIRST · PROJECT AWARE</p><h1>Your code,<br><em>in conversation.</em></h1><p class="welcome-copy">Load the sample workspace to map files, preview a cross-file fix, and walk through Apply and Undo.</p><button class="cta" id="welcome-load">Load sample project <span>→</span></button><div class="welcome-meta"><span>01 / LOAD</span><span>02 / PLAN</span><span>03 / APPLY</span><span>04 / UNDO</span></div></div></div>
+      <div id="editor-view" class="editor-view"><div class="welcome"><p class="eyebrow">VOICE FIRST · PROJECT AWARE</p><h1>Your code,<br><em>in conversation.</em></h1><p class="welcome-copy">Load the sample workspace to map files, preview a cross-file fix, and walk through Apply and Undo.</p><button class="cta" id="welcome-load">Load sample project <span>→</span></button><div class="welcome-meta"><span>01 / LOAD</span><span>02 / PLAN</span><span>03 / APPLY</span><span>04 / UNDO</span></div></div></div>
       <div id="diff-view" class="diff-view hidden"></div>
       <div class="editor-foot"><div class="breadcrumbs" id="breadcrumbs">No file selected</div><div class="editor-stats"><span>UTF-8</span><span>Spaces: 2</span><span id="language-tag">—</span></div></div>
     </section>
