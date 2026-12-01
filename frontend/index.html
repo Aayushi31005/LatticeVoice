@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="./candidates.css">
   <style>
     /* One shared mark connects the L/V monogram, project lattice, and voice flow. */
-    .glyph-library{position:absolute;width:0;height:0;overflow:hidden}
-    .brand-mark,.welcome-orb{display:grid;place-items:center;overflow:visible;background:radial-gradient(circle at 35% 25%,#17343e,#101624 72%);box-shadow:0 0 26px #43dbd026,inset 0 0 16px #63e1db12}
+    
+    .brand-mark,.welcome-orb{display:grid;place-items:center;overflow:hidden;line-height:0;background:radial-gradient(circle at 35% 25%,#17343e,#101624 72%);box-shadow:0 0 26px #43dbd026,inset 0 0 16px #63e1db12}
     .brand-mark,.welcome-orb{border-color:#57d8d399}
-    .latticevoice-glyph{width:100%;height:100%;padding:5px;overflow:visible}
+    .latticevoice-glyph{display:block;width:100%;height:100%;padding:5px;overflow:hidden;flex:none;pointer-events:none}
     .welcome-orb .latticevoice-glyph{padding:8px}
     .glyph-track{fill:none;stroke:#63e1db;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #63e1db66)}
     .glyph-link{fill:none;stroke:#a78bfa;stroke-width:1.5;stroke-linecap:round;opacity:.9}
@@ -23,18 +23,9 @@
 </head>
 <body>
   <div class="grid-glow"></div>
-  <svg class="glyph-library" aria-hidden="true" focusable="false">
-    <symbol id="latticevoice-glyph" viewBox="0 0 48 48">
-      <path class="glyph-track" d="M13 9v27h13M22 16l8 20 10-27" />
-      <path class="glyph-link" d="M13 17h10M26 25h7" />
-      <circle class="glyph-node glyph-node-primary" cx="13" cy="9" r="2.5" />
-      <circle class="glyph-node" cx="13" cy="36" r="2.5" />
-      <circle class="glyph-node" cx="26" cy="36" r="2.5" />
-      <circle class="glyph-node glyph-node-accent" cx="40" cy="9" r="2.5" />
-    </symbol>
-  </svg>
+  
   <header class="topbar">
-    <div class="brand"><div class="brand-mark"><svg class="latticevoice-glyph" aria-hidden="true"><use href="#latticevoice-glyph"></use></svg></div><span class="brand-name">Lattice<span>Voice</span></span><span class="build-tag">LAB / 01</span></div>
+    <div class="brand"><div class="brand-mark"><svg class="latticevoice-glyph" viewBox="0 0 48 48" aria-hidden="true"><path class="glyph-track" d="M13 9v27h13M22 16l8 20 10-27"/><path class="glyph-link" d="M13 17h10M26 25h7"/><circle class="glyph-node glyph-node-primary" cx="13" cy="9" r="2.5"/><circle class="glyph-node" cx="13" cy="36" r="2.5"/><circle class="glyph-node" cx="26" cy="36" r="2.5"/><circle class="glyph-node glyph-node-accent" cx="40" cy="9" r="2.5"/></svg></div><span class="brand-name">Lattice<span>Voice</span></span><span class="build-tag">LAB / 01</span></div>
     <div class="project-title"><i class="live-dot"></i><span id="project-name">No project loaded</span><span class="branch">⌥ demo</span></div>
     <div class="top-actions"><div class="status-pill" id="stt-status"><span class="status-light"></span> STT · Key not set</div><div class="status-pill" id="ai-status"><span class="status-light"></span> AI · Key not set</div><a class="icon-button" id="download" href="#" title="Download project" aria-label="Download project">↓</a></div>
   </header>
@@ -48,7 +39,7 @@
     </aside>
     <section class="panel editor-panel">
       <div class="editor-toolbar"><div class="tabs" id="tabs"><div class="tab active"><span class="file-glyph js">JS</span><span id="active-tab-name">welcome</span></div></div><div class="editor-actions"><span class="editor-mode" id="editor-mode">READY</span><button id="submit-project" class="submit-btn">Submit project <span>↗</span></button></div></div>
-      <div id="editor-view" class="editor-view"><div class="welcome"><div class="welcome-orb"><svg class="latticevoice-glyph" aria-hidden="true"><use href="#latticevoice-glyph"></use></svg></div><p class="eyebrow">VOICE FIRST · PROJECT AWARE</p><h1>Your code,<br><em>in conversation.</em></h1><p class="welcome-copy">Load the sample workspace to map files, preview a cross-file fix, and walk through Apply and Undo.</p><button class="cta" id="welcome-load">Load sample project <span>→</span></button><div class="welcome-meta"><span>01 / LOAD</span><span>02 / PLAN</span><span>03 / APPLY</span><span>04 / UNDO</span></div></div></div>
+      <div id="editor-view" class="editor-view"><div class="welcome"><div class="welcome-orb"><svg class="latticevoice-glyph" viewBox="0 0 48 48" aria-hidden="true"><path class="glyph-track" d="M13 9v27h13M22 16l8 20 10-27"/><path class="glyph-link" d="M13 17h10M26 25h7"/><circle class="glyph-node glyph-node-primary" cx="13" cy="9" r="2.5"/><circle class="glyph-node" cx="13" cy="36" r="2.5"/><circle class="glyph-node" cx="26" cy="36" r="2.5"/><circle class="glyph-node glyph-node-accent" cx="40" cy="9" r="2.5"/></svg></div><p class="eyebrow">VOICE FIRST · PROJECT AWARE</p><h1>Your code,<br><em>in conversation.</em></h1><p class="welcome-copy">Load the sample workspace to map files, preview a cross-file fix, and walk through Apply and Undo.</p><button class="cta" id="welcome-load">Load sample project <span>→</span></button><div class="welcome-meta"><span>01 / LOAD</span><span>02 / PLAN</span><span>03 / APPLY</span><span>04 / UNDO</span></div></div></div>
       <div id="diff-view" class="diff-view hidden"></div>
       <div class="editor-foot"><div class="breadcrumbs" id="breadcrumbs">No file selected</div><div class="editor-stats"><span>UTF-8</span><span>Spaces: 2</span><span id="language-tag">—</span></div></div>
     </section>
