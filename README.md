@@ -9,7 +9,7 @@ The repository includes `render.yaml` and a Dockerfile for a Render web service.
 1. Push this repository to GitHub.
 2. In Render, create a **Blueprint** from the repository and review the `latticevoice` web service.
 3. Deploy. The service starts in clearly labeled sample replay mode without API keys.
-4. To enable live planning, add `GEMINI_API_KEY` or `GROQ_API_KEY` in the Render service environment settings. `GROQ_API_KEY` also enables Whisper transcription. Keep keys in Render's secret environment settings; do not put them in `render.yaml` or commit them.
+4. To enable live planning, add `GEMINI_API_KEY` or `GROQ_API_KEY` in the Render service environment settings. `GROQ_API_KEY` also enables Whisper transcription. Keep keys in Render's secret environment settings; never put real keys in `.env.example`, `render.yaml`, or Git history.
 
 The included Blueprint uses the free plan and one instance. Project sessions and files live in server memory, so a restart clears them. Keep the service at one instance until session storage is moved to a shared store. For a public presentation, use a dedicated service and provider keys with suitable limits; uploaded source and voice audio are sent to the selected provider only when its feature is enabled. Review the provider's current data handling terms before using private project code.
 
@@ -21,7 +21,7 @@ The intended one-command start is:
 docker compose up --build
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). Docker Desktop with Compose is required. The app starts without `.env` or API keys. `docker-compose.yml` passes optional keys through from the shell; copy `.env.example` to `.env` if you want a local place to keep them. Never commit `.env`.
+Then open [http://localhost:3000](http://localhost:3000). Docker Desktop with Compose is required. The app starts without `.env` or API keys. `docker-compose.yml` passes optional keys through from the shell; copy `.env.example` to `.env` if you want a local place to keep them. The tracked `.env.example` contains blank placeholders; keep real values only in `.env` or the host's secret settings, and never commit `.env`.
 
 On macOS, double-click `start.command` for the local version. It starts the server and opens the site at `http://localhost:8000`. Do not launch `frontend/index.html` directly; the interface needs the local API server.
 
